@@ -1,0 +1,118 @@
+from flask import Flask, render_template, request
+import requests
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+app = Flask(_name_)
+
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+
+headers = {
+    "Authorization": f"Bearer {GROQ_API_KEY}",
+    "Content-Type": "application/json"
+}
+
+def call_groq(prompt):
+    data = {
+        "model": "llama3-70b-8192",
+        "messages": [
+            {"role": "user", "content": prompt}
+        ]
+    }
+
+    response = requests.post(GROQ_URL, headers=headers, json=data)
+    return response.json()["choices"][0]["message"]["content"]
+
+
+@app.route("/")
+def home():
+    return render_template("index.html")
+
+
+# 🔹 Campaign Generator
+@app.route("/campaign", methods=["GET", "POST"])
+def campaign():
+    result = ""
+    if request.method == "POST":
+        product = request.form["product"]
+        audience = request.form["audience"]
+        platform = request.form["platform"]
+
+        prompt = f"""
+        Create a marketing campaign for:
+        Product: {product}
+        Target Audience: {audience}
+        Platform: {platform}
+
+        Include:
+        - Campaign objectives
+        - 5 content ideas
+        - 3 ad copies
+        - Call to action suggestions
+        """
+
+        result = call_groq(prompt)
+
+    return render_template("campaign.html", result=result)
+
+
+# 🔹 Sales Pitch Generator
+@app.route("/pitch", methods=["GET", "POST"])
+def pitch():
+    result = ""
+    if request.method == "POST":
+        product = request.form["product"]
+        persona = request.form["persona"]
+
+        prompt = f"""
+        Create a sales pitch for:
+        Product: {product}
+        Customer Persona: {persona}
+
+        Include:
+        - 30 second pitch
+        - Value proposition
+        - Differentiators
+        - Strong call to action
+        """
+
+        result = call_groq(prompt)
+
+    return render_template("pitch.html", result=result)
+
+
+# 🔹 Lead Scoring
+@app.route("/lead", methods=["GET", "POST"])
+def lead():
+    result = ""
+    if request.method == "POST":
+        budget = request.form["budget"]
+        need = request.form["need"]
+        urgency = request.form["urgency"]
+        authority = request.form["authority"]
+
+        prompt = f"""
+        Evaluate this lead:
+
+        Budget: {budget}
+        Need: {need}
+        Urgency: {urgency}
+        Authority: {authority}
+
+        Provide:
+        - Lead Score (0-100)
+        - Explanation
+        - Conversion Probability %
+        """
+
+        result = call_groq(prompt)
+
+    return render_template("lead.html", result=result)
+
+
+if _name_ == "_main_":
+    app.run(debug=True)
